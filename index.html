@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手部衛生-九宮格遊戲</title>
+<style>
+    /* 極簡白底黑字專業風格 */
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #ffffff; color: #000000; display: flex; flex-direction: column; align-items: center; margin-top: 30px; }
+    h2 { letter-spacing: 2px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+    
+    /* 九宮格設定加大，讓圖片更清楚 */
+    .grid { display: grid; grid-template-columns: repeat(3, 120px); gap: 10px; margin-bottom: 20px; }
+    
+    /* 按鈕圖片與字體設定 */
+    .cell { 
+        width: 120px; 
+        height: 120px; 
+        font-size: 50px; /* 加大 O 與 X 的字體 */
+        font-weight: bold; 
+        background-color: #ffffff; 
+        background-size: cover; /* 讓圖片自動填滿格子 */
+        background-position: center; 
+        background-repeat: no-repeat;
+        border: 2px solid #000000; 
+        cursor: pointer; 
+        transition: 0.2s; 
+        color: transparent; /* 初始隱藏文字 */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .cell:hover { opacity: 0.8; }
+    
+    /* 答題後的狀態：顯示文字、加粗外框、並讓背景圖片變淡(加上半透明白底) */
+    .cell.answered {
+        background-blend-mode: overlay;
+        background-color: rgba(255, 255, 255, 0.8) !important; /* 半透明白色遮罩 */
+        cursor: not-allowed;
+        opacity: 1;
+    }
+    .cell.correct { border: 4px solid #1b5e20; color: #1b5e20; } /* 答對顯示綠色 O */
+    .cell.wrong { border: 4px solid #b71c1c; color: #b71c1c; } /* 答錯顯示紅色 X */
+    
+    #question-box { display: none; border: 2px solid #000000; padding: 25px; width: 85%; max-width: 500px; text-align: left; box-shadow: 5px 5px 0px #000000; margin-bottom: 20px; }
+    #q-title { font-size: 16px; font-weight: bold; color: #555; margin-bottom: 5px; }
+    #q-text { font-size: 18px; font-weight: bold; margin-top: 0; margin-bottom: 20px; }
+    
+    button.option { display: block; width: 100%; margin: 10px 0; padding: 12px; font-size: 16px; font-weight: bold; background-color: #ffffff; border: 1px solid #000000; cursor: pointer; text-align: left; transition: 0.2s; }
+    button.option:hover { background-color: #000000; color: #ffffff; }
+    
+    #explanation-box { display: none; margin-top: 20px; padding-top: 15px; border-top: 1px solid #000; font-size: 15px; line-height: 1.6; }
+    .action-btn { margin-top: 20px; padding: 12px 20px; background-color: #000; color: #fff; border: none; cursor: pointer; font-weight: bold; width: 100%; font-size: 16px;}
+    .action-btn:hover { background-color: #333; }
+
+    /* 結束測驗區域 */
+    #finish-area { display: none; width: 85%; max-width: 500px; margin-bottom: 40px; }
+    .finish-btn { padding: 15px; background-color: #2e7d32; color: #fff; border: none; cursor: pointer; font-weight: bold; width: 100%; font-size: 18px; box-shadow: 4px 4px 0px #000; }
+    .finish-btn:hover { background-color: #1b5e20; }
+
+    /* 連線成功跳窗 */
+    #win-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; }
+    .modal-content { border: 3px solid #000; background: #fff; padding: 40px; text-align: center; max-width: 400px; box-shadow: 8px 8px 0px #000;}
+    .modal-title { font-size: 24px; font-weight: bold; margin-bottom: 20px; }
+    .modal-btn { padding: 10px 20px; margin: 10px; font-size: 16px; font-weight: bold; cursor: pointer; border: 2px solid #000; background: #fff; transition: 0.2s; }
+    .modal-btn:hover { background: #000; color: #fff; }
+    #loading-text { display: none; font-size: 14px; margin-top: 10px; color: #555; }
+</style>
+</head>
+<body>
+
+    <h2>手部衛生-九宮格遊戲</h2>
+    <div class="grid" id="grid">
+        <!-- 請將 url('...') 內的網址替換為您的圖片路徑。支援網址或本機相對路徑(例如: images/pic1.jpg) -->
+        <button class="cell" onclick="openQuestion(0)" style="background-image: url('小明3.png');"></button>
+        <button class="cell" onclick="openQuestion(1)" style="background-image: url('WHO.png');"></button>
+        <button class="cell" onclick="openQuestion(2)" style="background-image: url('hand.png');"></button>
+        <button class="cell" onclick="openQuestion(3)" style="background-image: url('hand2.png');"></button>
+        <button class="cell" onclick="openQuestion(4)" style="background-image: url('小明.jpg');"></button>
+        <button class="cell" onclick="openQuestion(5)" style="background-image: url('washhand2.png');"></button>
+        <button class="cell" onclick="openQuestion(6)" style="background-image: url('小明4.png');"></button>
+        <button class="cell" onclick="openQuestion(7)" style="background-image: url('hand3.png');"></button>
+        <button class="cell" onclick="openQuestion(8)" style="background-image: url('washhand.png');"></button>
+    </div>
+
+    <div id="question-box">
+        <div id="q-title"></div>
+        <h3 id="q-text">問題描述</h3>
+        <div id="options-container"></div>
+        <div id="explanation-box"></div>
+        <button class="action-btn" id="understood-btn" style="display:none;" onclick="markAsUnderstood()">已瞭解</button>
+    </div>
+
+    <div id="finish-area">
+        <button class="finish-btn" onclick="nextPlayer()">🏆 結束測驗，換下一位</button>
+    </div>
+
+    <div id="win-modal">
+        <div class="modal-content">
+            <div class="modal-title">🎉 恭喜連線成功！</div>
+            <p>您已具備良好的感染管制防護知識</p>
+            <button class="modal-btn" onclick="continueGame()">繼續挑戰</button>
+            <button class="modal-btn" onclick="nextPlayer()">結束測驗</button>
+            <div id="loading-text">資料上傳中，請稍候...</div>
+        </div>
+    </div>
+
+<script>
+    // 您的 GAS API 網址
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxTeumzXdB7HRJSvHAb66USIeEy2veICEJMLJ9QUFIvqQzXQyWMet9kMC2wiwLqM78/exec"; 
+
+    let state = Array(9).fill(null); 
+    let scoreRecord = Array(9).fill(""); 
+    let currentCell = null;
+    let winAlertShown = false;
+
+    const questions = [
+        { title: "核心觀念", q: "請問在醫療環境中，使用「手套」可以完全取代洗手嗎？", opts: ["可以，手套能完全阻隔細菌", "不可以，脫掉手套後仍須洗手"], ans: 1, exp: "不可以，脫掉手套後仍必須洗手，因為手套可能有肉眼看不見的破損，且脫除時手部容易被外部病菌污染。" },
+        { title: "脫手套任務", q: "脫掉手套後，需要洗手嗎？", opts: ["需要", "不需要"], ans: 0, exp: "因為手套在佩戴過程中可能有滲漏，且脫除時手部容易被污染。" },
+        { title: "抗藥性防線", q: "洗手對於對抗「抗藥性病菌」有幫助嗎？", opts: ["有幫助", "沒有幫助，只能靠抗生素"], ans: 0, exp: "有，洗手是阻斷抗藥性病菌在人與人間傳播最簡單有效的方法。" },
+        { title: "細菌偵查", q: "為什麼保持手部衛生，可以減少「抗藥性細菌」的產生？", opts: ["因為洗手液含有抗生素成分", "因為減少感染機會，進而降低抗生素需求"], ans: 1, exp: "因為減少了感染機會，就能降低使用抗生素的需求。進而減少細菌產生抗藥性的機會。" },
+        { title: "七字訣代碼", q: "洗手七字訣「內、外、夾、弓、大、立、腕」中，「大」代表什麼位置？", opts: ["大拇指", "大魚際肌"], ans: 0, exp: "「大」代表大拇指。" },
+        { title: "關鍵密語", q: "洗手七字訣中，「立」這個動作，主要是為了清潔手部的哪個部位？", opts: ["手腕", "指尖與指甲縫"], ans: 1, exp: "「立」主要是清潔指尖與指甲縫。" },
+        { title: "乾洗手任務", q: "在雙手「無明顯髒污」時，可以使用哪種洗手方式來快速殺菌？", opts: ["酒精乾洗手", "清水沖洗即可"], ans: 0, exp: "酒精乾洗手。" },
+        { title: "環境偵查", q: "在醫院就算「沒有接觸病人」，只是摸了病床圍欄或床邊桌，離開前也需要洗手嗎？", opts: ["需要", "不需要"], ans: 0, exp: "是的。這是洗手時機五：接觸病人周遭環境後，避免將環境中的病菌帶給下一位受害者。\n(衛教意義：強調「接觸環境後」洗手，能有效降低抗藥性細菌散播的風險。)" },
+        { title: "酒精特攻", q: "針對多數抗藥性細菌，如MRSA或VRE，使用「酒精乾洗手」有效嗎？", opts: ["無效，必須使用肥皂", "有效"], ans: 1, exp: "是的，酒精能破壞多數致病細菌的蛋白質結構，具有良好的殺菌效果。" }
+    ];
+
+    function openQuestion(index) {
+        if (state[index] !== null) return; 
+        currentCell = index;
+        
+        document.getElementById('question-box').style.display = 'block';
+        document.getElementById('explanation-box').style.display = 'none';
+        document.getElementById('understood-btn').style.display = 'none';
+        
+        document.getElementById('q-title').innerText = "任務 " + (index + 1) + "：" + questions[index].title;
+        document.getElementById('q-text').innerText = questions[index].q;
+        
+        const optsContainer = document.getElementById('options-container');
+        optsContainer.innerHTML = '';
+        optsContainer.style.display = 'block';
+        
+        questions[index].opts.forEach((opt, i) => {
+            let btn = document.createElement('button');
+            btn.className = 'option';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(i);
+            optsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        const isCorrect = selectedIndex === questions[currentCell].ans;
+        const cellBtn = document.getElementsByClassName('cell')[currentCell];
+        const expBox = document.getElementById('explanation-box');
+        
+        document.getElementById('options-container').style.display = 'none';
+        
+        if (isCorrect) {
+            if(scoreRecord[currentCell] === "") scoreRecord[currentCell] = "1";
+            
+            state[currentCell] = 1;
+            cellBtn.classList.add('answered', 'correct');
+            cellBtn.innerText = 'O';
+            
+            document.getElementById('question-box').style.display = 'none';
+            checkWin();
+        } else {
+            if(scoreRecord[currentCell] === "") scoreRecord[currentCell] = "0";
+            
+            expBox.innerHTML = "<strong>❌ 答錯了，請閱讀解析。</strong><br><br>正確解析：<br>" + questions[currentCell].exp.replace(/\n/g, '<br>');
+            expBox.style.display = 'block';
+            document.getElementById('understood-btn').style.display = 'block';
+        }
+    }
+
+    function markAsUnderstood() {
+        const cellBtn = document.getElementsByClassName('cell')[currentCell];
+        
+        state[currentCell] = 1;
+        cellBtn.classList.add('answered', 'correct');
+        cellBtn.innerText = 'O';
+        
+        document.getElementById('question-box').style.display = 'none';
+        checkWin();
+    }
+
+    function checkWin() {
+        if(winAlertShown) return;
+
+        const winLines = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+            [0, 4, 8], [2, 4, 6]             
+        ];
+
+        for (let line of winLines) {
+            const [a, b, c] = line;
+            if (state[a] === 1 && state[b] === 1 && state[c] === 1) {
+                winAlertShown = true;
+                setTimeout(() => {
+                    document.getElementById('win-modal').style.display = 'flex';
+                }, 300);
+                return;
+            }
+        }
+    }
+
+    function continueGame() {
+        document.getElementById('win-modal').style.display = 'none';
+        document.getElementById('finish-area').style.display = 'block';
+    }
+
+    function nextPlayer() {
+        document.getElementById('loading-text').style.display = 'block';
+        
+        const payload = {
+            q1: scoreRecord[0], q2: scoreRecord[1], q3: scoreRecord[2],
+            q4: scoreRecord[3], q5: scoreRecord[4], q6: scoreRecord[5],
+            q7: scoreRecord[6], q8: scoreRecord[7], q9: scoreRecord[8]
+        };
+
+        fetch(GAS_API_URL, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+        }).then(() => {
+            location.reload();
+        }).catch(error => {
+            console.error("上傳失敗", error);
+            location.reload(); 
+        });
+    }
+</script>
+</body>
+</html>
